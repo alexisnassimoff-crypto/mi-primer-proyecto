@@ -158,7 +158,7 @@ function go(view, extra, replace) {
 }
 function openSheet(d) { if (d.open) return; history.pushState({ view: ui.view, dia: ui.dia, sheet: d.id }, ''); d.showModal(); const b = $('.sheet__body', d); if (b) b.scrollTop = 0; const f = $('[tabindex="-1"]', d); if (f) f.focus(); }
 /* se cierra ya (así lo que venga después, como un aviso, no queda adentro) y se saca su paso del historial */
-function closeSheet(d) { if (!d.open) return; const propio = history.state && history.state.sheet === d.id; d.close(); if (propio) history.back(); }
+function closeSheet(d) { if (!d.open) return; const propio = history.state && history.state.sheet === d.id; d.close(); if (propio) history.back(); if (ui.recargar) setTimeout(recargarSiSePuede, 600); }
 window.addEventListener('popstate', () => {
   const st = history.state || { view: 'inicio' };
   $$('dialog[open]').forEach(d => { if (st.sheet !== d.id) d.close(); });
@@ -1136,6 +1136,16 @@ async function pushDirty(keepalive) {
   }
   return true;
 }
+/* Si bajó un cambio de la comida que estás mirando (y no tocaste el texto), el formulario se pone al día */
+function refrescarForm() {
+  if (!form || !form.id || !$('#formSheet').open || form.busy) return;
+  const c = byId(form.id); if (!c) return;
+  const inp = $('#f_que'), escrito = inp ? inp.value.trim() : form.que;
+  if (escrito !== (form.queDe || '')) return; /* estás escribiendo: no se pisa */
+  if (c.tipo === form.tipo && (c.que || '') === (form.queDe || '')) return;
+  form.tipo = c.tipo; form.que = form.queDe = c.que || '';
+  renderForm();
+}
 async function runSync(full, keepalive) {
   if (!sync.on) return;
   if (sync.busy) { if (full || !sync.again) sync.again = full ? 'full' : 'push'; return; }
@@ -1144,7 +1154,7 @@ async function runSync(full, keepalive) {
     if (full) {
       const data = await api('GET');
       sync.pulled = Date.now();
-      if (mergeRemote(data)) { persist(); render(); }
+      if (mergeRemote(data)) { persist(); render(); refrescarForm(); }
     }
     await pushDirty(keepalive);
     sync.last = Date.now(); lsSet(LAST_KEY, String(sync.last)); sync.err = null;
@@ -1170,6 +1180,8 @@ function pingIa() {
 }
 
 /* ---------- Eventos ---------- */
+function buscarVersion() { try { if (ui.sw) ui.sw.update(); } catch (e) { /* sin conexión */ } recargarSiSePuede(); }
+function recargarSiSePuede() { if (ui.recargar && !document.querySelector('dialog[open]')) location.reload(); }
 function init() {
   applyTheme();
   hydrateIcons(document);
@@ -1321,16 +1333,23 @@ function init() {
   $('#importFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) importar(f); e.target.value = ''; });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') { render(); if (sync.on && Date.now() - sync.pulled > 60000) runSync(true); }
+    if (document.visibilityState === 'visible') { render(); if (sync.on && Date.now() - sync.pulled > 60000) runSync(true); buscarVersion(); }
     else if (sync.on) runSync(false, true);
   });
+  /* con la app abierta, baja lo que cambió (en otro teléfono, en Airtable) cada minuto */
+  setInterval(() => { if (document.visibilityState === 'visible' && sync.on && !sync.busy && Date.now() - sync.pulled > 55000) runSync(true); }, 15000);
   window.addEventListener('online', () => { if (sync.on) runSync(true); });
   if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
   if (location.protocol.indexOf('http') === 0) {
     pingIa();
     if (sync.on) runSync(true);
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    if ('serviceWorker' in navigator) {
+      /* versión nueva publicada: la app se recarga sola (si no tenés una hoja abierta; si no, al cerrarla) */
+      const habia = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (!habia) return; ui.recargar = true; recargarSiSePuede(); });
+      navigator.serviceWorker.register('sw.js').then(r => { ui.sw = r; }).catch(() => {});
+    }
   }
 }
 document.addEventListener('DOMContentLoaded', init);
