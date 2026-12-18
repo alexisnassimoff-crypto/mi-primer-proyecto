@@ -378,7 +378,9 @@
     'Bajar grasa, mantener músculo. Paso a paso hasta la meta.',
     'Así como el alimento es droga, estar enganchado también: mantenete motivado.',
     'Aunque te digan que estás flaco: no te relajes, no aflojes.',
-    'Mismo proceso, misma constancia. Lo que funcionó, se sostiene.'
+    'Mismo proceso, misma constancia. Lo que funcionó, se sostiene.',
+    'La felicidad no está en la comida: la comida que no va, hace mal.',
+    'Aun en un mes difícil, bajaste: ya corriste la vara.'
   ];
   function frase(fecha) {
     const n = diasEntre('2026-01-05', fecha);
