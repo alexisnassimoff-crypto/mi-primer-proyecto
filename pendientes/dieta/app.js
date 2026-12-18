@@ -97,7 +97,8 @@ const etapas = () => (Array.isArray(state.ajustes.etapas) ? state.ajustes.etapas
 /* Lo que mide Ari además del peso. baja: si bajar es bueno. tol: cambio que cuenta como «se mantuvo».
    obj: la clave del objetivo en los ajustes. at: el campo en la tabla Peso de Airtable. */
 const MEDIDAS = [
-  { k: 'musculo', nombre: 'Músculo', corto: 'músculo', u: ' kg', baja: false, tol: 0.5, min: 10, max: 100, obj: 'objMusculo', ej: '34,5', at: 'fldcCPUKBMlMYTILe' },
+  /* el InBody varía cerca de 1 kg de músculo entre mediciones: hasta ahí, «se mantuvo» */
+  { k: 'musculo', nombre: 'Músculo', corto: 'músculo', u: ' kg', baja: false, tol: 1, min: 10, max: 100, obj: 'objMusculo', ej: '34,5', at: 'fldcCPUKBMlMYTILe' },
   { k: 'grasa', nombre: 'Grasa', corto: 'grasa', u: '%', baja: true, tol: 0, min: 3, max: 60, obj: 'objGrasa', ej: '21,2', at: 'fldzlm54S6MNTuXlV' },
   { k: 'cresta', nombre: 'Crestas', corto: 'crestas', u: ' mm', baja: true, tol: 0, min: 2, max: 90, obj: 'objCresta', ej: '25', at: 'fldKl9jgpWLJiBW67' },
   { k: 'triceps', nombre: 'Tríceps', corto: 'tríceps', u: ' mm', baja: true, tol: 2, min: 2, max: 90, obj: 'objTriceps', ej: '15', at: 'fldUIsevm7DnSbGqo' }
