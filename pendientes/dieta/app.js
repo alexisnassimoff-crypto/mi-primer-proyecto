@@ -577,7 +577,9 @@ async function listoForm() {
   const inp = $('#f_que'); if (inp) form.que = inp.value.trim().slice(0, 200);
   const base = { id: form.id, fecha: form.fecha, comida: form.comida, que: form.que };
   if (form.comida === 'extra') { guardarComida(Object.assign(base, { tipo: 'nova' })); return; }
-  if (form.tipo && (form.id || form.que === form.queDe)) { guardarComida(Object.assign(base, { tipo: form.tipo })); return; } /* ya se sabe cómo cuenta */
+  /* ya se sabe cómo cuenta: el texto no cambió (o se cambió sin IA: queda el tipo y los botones a mano).
+     Si corregiste el texto de una comida ya cargada, la IA la vuelve a clasificar. */
+  if (form.tipo && (form.que === form.queDe || (form.id && !iaOn()))) { guardarComida(Object.assign(base, { tipo: form.tipo })); return; }
   if (!form.que) { $('#formErr').textContent = form.elegir ? 'Escribí qué comiste y tocá cómo fue.' : 'Escribí qué comiste.'; return; }
   if (!iaOn()) { form.elegir = true; renderForm(); $('#formErr').textContent = 'Tocá cómo fue.'; return; }
   form.busy = true; renderForm();
